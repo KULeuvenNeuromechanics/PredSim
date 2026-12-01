@@ -87,6 +87,9 @@ elseif strcmp(S.metabolicE.model,'Umberger2010')
 elseif strcmp(S.metabolicE.model,'Margaria')    
     metabolics_function = @getMetabolicEnergyMargaria;
 
+elseif strcmp(S.metabolicE.model,'MargariaPlus')    
+    metabolics_function = @getMetabolicEnergyMargariaPlus;
+
 else
     error('No energy model selected');
 end

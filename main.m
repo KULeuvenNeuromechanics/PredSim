@@ -17,12 +17,12 @@ addpath(fullfile(pathRepo,'DefaultSettings'))
 
 %% Initialize S
 
-[S] = initializeSettings('Falisse_et_al_2022');
+[S] = initializeSettings('DHondt_et_al_2024_3seg');
 
 %% Settings
 
 % name of the subject
-S.subject.name = 'Falisse_et_al_2022';
+S.subject.name = 'DHondt_et_al_2024_3seg';
 
 % path to folder where you want to store the results of the OCP
 S.misc.save_folder  = fullfile(pathRepoFolder,'PredSimResults',S.subject.name); 
@@ -35,15 +35,10 @@ S.solver.IG_selection_gaitCyclePercent = 100;
 % give the path to the osim model of your subject
 osim_path = fullfile(pathRepo,'Subjects',S.subject.name,[S.subject.name '.osim']);
 
-
-all_models = {'Bhargava2004', 'Bhargava2004_simple','Bhargava2004_original','Bhargava2004_revised', 'Umberger2003', 'Umberger2010', 'Uchida2016', 'Margaria'};
-
-S.metabolicE.model = all_models{6};
+all_models = {'Bhargava2004', 'Bhargava2004_simple','Bhargava2004_original','Bhargava2004_revised', 'Umberger2003', 'Umberger2010', 'Uchida2016', 'Margaria', 'MargariaPlus'};
+S.metabolicE.model = all_models{9};
 
 %% Run predictive simulations
-
-% S.solver.max_iter = 2;
-S.solver.run_as_batch_job = 1;
 
 [savename] = runPredSim(S, osim_path);
 
