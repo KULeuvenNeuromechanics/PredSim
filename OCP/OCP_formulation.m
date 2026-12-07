@@ -695,8 +695,8 @@ if(isfield(S.bounds, "GRFConstraints"))
     
     for GRFside = 'rl'
         % Get bounds
-        UB = upper_bounds.(GRFside);
-        LB = lower_bounds.(GRFside);
+        UB = upper_bounds.(GRFside)';
+        LB = lower_bounds.(GRFside)';
 
         % Get active region
         UB_active = find(isfinite(UB));

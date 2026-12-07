@@ -94,7 +94,7 @@ for s = 'rl'
     plot(pct_window, GRFmesh, "black", "LineWidth", 1.5)
     plot(pct_window(UB_active), GRFmesh_con_upper, "blue", "LineWidth", 1.5)
     plot(pct_window(LB_active), GRFmesh_con_lower, "blue", "LineWidth", 1.5)
-    plot(R.time.mesh_GC(1:N)/R.time.mesh_GC(N+1), R.ground_reaction.(['GRF_' s])(1:N,2), "Marker", "o", "MarkerFaceColor", "m", "LineStyle", "none", "MarkerSize", 3)
+    plot(R.time.mesh_GC(1:N)/R.time.mesh_GC(N+1), circshift(R.ground_reaction.(['GRF_' s])(1:N,2),R.ground_reaction.idx_GC(end)), "Marker", "o", "MarkerFaceColor", "m", "LineStyle", "none", "MarkerSize", 3)
     xlim([0 1])
     ylim([-0.1 1.5 * R.misc.body_weight])
     xlabel("Simulated Window [%]", "FontWeight", "bold")
