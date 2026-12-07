@@ -709,17 +709,17 @@ if(isfield(S.bounds, "GRFConstraints"))
             GRFcoll = GRFcoll_right_shift;
         end
 
-        GRFcoll_con_upper = GRFcoll(UB_active);
-        GRFcoll_con_lower = GRFcoll(LB_active);
 
         % Apply upper bound constraints
-        if(~isempty(GRFcoll_con_upper))
-            opti.subject_to(GRFcoll_con_upper/(model_info.mass * 9.81) < UB)
+        if(~isempty(UB_active))
+            GRFcoll_con_upper = GRFcoll(UB_active);
+            opti.subject_to(GRFcoll_con_upper/(model_info.mass * 9.81) < UB(UB_active))
         end
 
         % Apply lower bound constraints
-        if(~isempty(GRFcoll_con_lower))
-            opti.subject_to(GRFcoll_con_lower/(model_info.mass * 9.81) > LB)
+        if(~isempty(LB_active))
+            GRFcoll_con_lower = GRFcoll(LB_active);
+            opti.subject_to(GRFcoll_con_lower/(model_info.mass * 9.81) > LB(LB_active))
         end
     end
 
