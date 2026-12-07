@@ -67,7 +67,6 @@ lower_bounds.l = -Inf(N*d, 1);
 
 %% Loop Over Constraints
 for c = 1:numel(S.bounds.GRFConstraints)
-    c
     con = S.bounds.GRFConstraints{c};
     conActive = find((pct_window >= con.gait_percent(1)) & (pct_window <= con.gait_percent(2)));
 
