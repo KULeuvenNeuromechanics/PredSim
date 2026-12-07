@@ -41,21 +41,21 @@ S.misc.gaitmotion_type = 'FullGaitCycle';
 
 S.bounds.GRFConstraints{1}.side = 'r';
 S.bounds.GRFConstraints{1}.gait_percent = [0,30];
-S.bounds.GRFConstraints{1}.lower_bound = 1/3;
-S.bounds.GRFConstraints{1}.unit = 'BM';
+S.bounds.GRFConstraints{1}.lower_bound = 1;
+S.bounds.GRFConstraints{1}.unit = 'BW';
 
 S.bounds.GRFConstraints{2}.side = 'l';
 S.bounds.GRFConstraints{2}.gait_percent = [0,30];
-S.bounds.GRFConstraints{2}.lower_bound = 1/3;
-S.bounds.GRFConstraints{2}.unit = 'BM';
+S.bounds.GRFConstraints{2}.lower_bound = 1;
+S.bounds.GRFConstraints{2}.unit = 'BW';
 
 S.bounds.GRFConstraints{3}.side = 'r';
-S.bounds.GRFConstraints{3}.gait_percent = [70,80];
+S.bounds.GRFConstraints{3}.gait_percent = [40,50];
 S.bounds.GRFConstraints{3}.upper_bound = 1/3;
 S.bounds.GRFConstraints{3}.unit = 'BM';
 
 S.bounds.GRFConstraints{4}.side = 'l';
-S.bounds.GRFConstraints{4}.gait_percent = [70,80];
+S.bounds.GRFConstraints{4}.gait_percent = [40,50];
 S.bounds.GRFConstraints{4}.upper_bound = 1/3;
 S.bounds.GRFConstraints{4}.unit = 'BM';
 
