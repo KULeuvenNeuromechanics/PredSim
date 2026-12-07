@@ -145,6 +145,11 @@ if ~isfield(S.bounds,'SynConstr')
     S.bounds.SynConstr.upper = 0.001;
 end
 
+% bounds on GRFs (optional, default: not active)
+if ~isfield(S.bounds,'GRFConstraints')
+    S.bounds.GRFConstraints = {};
+end
+
 %% metabolicE
 if ~isfield(S,'metabolicE')
     S.metabolicE = [];
@@ -375,6 +380,13 @@ if ~isfield(S.solver,'N_meshes')
     if strcmp(S.misc.gaitmotion_type,'FullGaitCycle')
         S.solver.N_meshes = S.solver.N_meshes*2;
     end
+end
+
+% number of collocation points
+% WARNING: currently used as a variable for easy access throughout the
+% code, but not actually imposed/changed in the collocation scheme
+if ~isfield(S.solver,'N_coll')
+    S.solver.N_coll = 3;
 end
 
 % initial guess inputs

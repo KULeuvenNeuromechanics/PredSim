@@ -76,5 +76,7 @@ model_info = get_passive_moment_info(S,model_info);
 % Finalize model_info
 model_info = update_model_info(S,osim_path,model_info);
 
-
+% Check GRF constraints (if defined)
+if ~isempty(S.bounds.GRFConstraints)
+    checkGRFBounds(S, model_info);
 end

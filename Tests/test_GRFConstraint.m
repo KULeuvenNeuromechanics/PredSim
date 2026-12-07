@@ -36,85 +36,69 @@ GRFmesh_left = R.ground_reaction.GRF_l(1:N,2);
 GRFmesh_right_shift = circshift(GRFmesh_right, R.ground_reaction.idx_GC(end));          
 GRFmesh_left_shift = circshift(GRFmesh_left, R.ground_reaction.idx_GC(end));  
 
-% Number of GRF constraints
-Ncon = 0;
-for c = 1:numel(S.bounds.GRFConstraints)
-    con = S.bounds.GRFConstraints{c};
-    Ncon = Ncon + numel(con.side);
-end
+%%
+% S.bounds.GRFConstraints{1}.lower_bound = 0.5;
+S.bounds.GRFConstraints{1}.gait_percent = S.bounds.GRFConstraints{1}.gait_percent*100;
+S.bounds.GRFConstraints{2}.gait_percent = S.bounds.GRFConstraints{2}.gait_percent*100;
 
+S.solver.N_coll = 3;
+
+%% Get GRF Bounds
+tau_root = [0, (4-sqrt(6))/10, (4+sqrt(6))/10, 1];                          % radau collocation points
+[upper_bounds, lower_bounds, FGbounds] = getGRFBounds(S, model_info, tau_root);
+ 
 %% Check Constraints
 fig = figure;
 set(gcf,"Units","centimeters")                                              % cm units for position
 set(gcf,"Position",[0 0 8.89*3 8.89])                                       % IEEE 1-column: 8.89cm
 
-t = tiledlayout(1,Ncon,"TileSpacing","compact");
+t = tiledlayout(1,2,"TileSpacing","compact");
 t.InnerPosition = [0.04 0.08 0.95 0.75];
 
-for c = 1:numel(S.bounds.GRFConstraints)
-    con = S.bounds.GRFConstraints{c};
-    conActive = find((pct_window >= con.gait_percent(1)) & (pct_window <= con.gait_percent(2)));
+for s = 'rl'
+    UB = upper_bounds.(s)(3:3:end);
+    LB = lower_bounds.(s)(3:3:end);
 
-    % Change scale
-    if(isfield(con, "unit"))
-        if strcmp(con.unit,'BW')
-            scale = model_info.mass*9.81; 
-        elseif(strcmp(con.unit,'BM'))
-            scale = model_info.mass;
-        end
-    else
-        scale = 1;
-    end
+    UB_active = find(isfinite(UB));
+    LB_active = find(isfinite(LB));
 
     % Choose side
-    for s = 1:numel(con.side)
-        if(strcmp(con.side(s), 'l'))
-            GRFmesh = GRFmesh_left_shift;
-            GRFmesh_con = GRFmesh_left_shift(conActive);                    % only when constraint is active
-        elseif(strcmp(con.side(s),'r'))
-            GRFmesh = GRFmesh_right_shift;
-            GRFmesh_con = GRFmesh_right_shift(conActive);
-        end
-    
-        % Create tiled figure
-        nexttile
-        hold on
-        plot(pct_window, GRFmesh, "black", "LineWidth", 1.5)
-        plot(pct_window(conActive), GRFmesh_con, "blue", "LineWidth", 1.5)
-    
-        % Apply lower bound constraints
-        if isfield(con, "lower_bound")
-            plotConstraint(con.lower_bound*scale, [], con.gait_percent, 1.5 * R.misc.body_weight)
-            if(all(GRFmesh_con > con.lower_bound*scale - 10^(-R.S.solver.constr_viol_tol_ipopt)))
-                fprintf('Constraint satisfied: Vertical GRF on %s side > %.2f N from %.1f%% to %.1f%% of simulated window\n', con.side(s), con.lower_bound * scale, con.gait_percent(1)*1e2, con.gait_percent(2)*1e2);
-            else
-                fprintf('Constraint violated: Vertical GRF on %s side < %.2f N from %.1f%% to %.1f%% of simulated window\n', con.side(s), con.lower_bound * scale, con.gait_percent(1)*1e2, con.gait_percent(2)*1e2);
-            end
-        end
-        
-        % Apply upper bound constraints
-        if isfield(con, "upper_bound")
-            plotConstraint([], con.upper_bound*scale, con.gait_percent, 1.5 * R.misc.body_weight)
-            if(all(GRFmesh_con < con.upper_bound*scale + 10^(-R.S.solver.constr_viol_tol_ipopt)))
-                fprintf('Constraint satisfied: Vertical GRF on %s side < %.2f N from %.1f%% to %.1f%% of simulated window\n', con.side(s), con.upper_bound * scale, con.gait_percent(1)*1e2, con.gait_percent(2)*1e2);
-            else
-                fprintf('Constraint violated: Vertical GRF on %s side > %.2f N from %.1f%% to %.1f%% of simulated window\n', con.side(s), con.upper_bound * scale, con.gait_percent(1)*1e2, con.gait_percent(2)*1e2);
-            end
-        end
-    
-        plot(R.time.mesh_GC(1:N)/R.time.mesh_GC(N+1), R.ground_reaction.(['GRF_' con.side(s)])(1:N,2), "Marker", "o", "MarkerFaceColor", "m", "LineStyle", "none", "MarkerSize", 3)
-        xlim([0 1])
-        ylim([-0.1 1.5 * R.misc.body_weight])
-        xlabel("Simulated Window [%]", "FontWeight", "bold")
-        if(c == 1)
-            ylabel("Force [N]", "FontWeight", "bold")
-        end
-        title(['Vertical Force ' con.side(s)])
-        hold off
+    if(strcmp(s, 'l'))
+        GRFmesh = GRFmesh_left_shift;
+    elseif(strcmp(s,'r'))
+        GRFmesh = GRFmesh_right_shift;
     end
+
+    GRFmesh_con_upper = GRFmesh(UB_active);
+    GRFmesh_con_lower = GRFmesh(LB_active);
+
+    % Check lower bound constraints
+    if(~isempty(GRFmesh_con_lower))
+        assert(all(GRFmesh_con_lower/(model_info.mass*9.81) > LB(LB_active) - 10^(-R.S.solver.constr_viol_tol_ipopt)))
+    end
+
+     % Check upper bound constraints
+    if(~isempty(GRFmesh_con_upper))
+        assert(all(GRFmesh_con_upper/(model_info.mass*9.81) < UB(UB_active) + 10^(-R.S.solver.constr_viol_tol_ipopt)))
+    end
+
+    % Create tiled figure
+    nexttile
+    hold on
+    plotConstraint(LB', UB', pct_window, 1.5 * R.misc.body_weight, model_info)
+    plot(pct_window, GRFmesh, "black", "LineWidth", 1.5)
+    plot(pct_window(UB_active), GRFmesh_con_upper, "blue", "LineWidth", 1.5)
+    plot(pct_window(LB_active), GRFmesh_con_lower, "blue", "LineWidth", 1.5)
+    plot(R.time.mesh_GC(1:N)/R.time.mesh_GC(N+1), R.ground_reaction.(['GRF_' s])(1:N,2), "Marker", "o", "MarkerFaceColor", "m", "LineStyle", "none", "MarkerSize", 3)
+    xlim([0 1])
+    ylim([-0.1 1.5 * R.misc.body_weight])
+    xlabel("Simulated Window [%]", "FontWeight", "bold")
+    ylabel("Force [N]", "FontWeight", "bold")
+    title(['Vertical Force ' s])
+    hold off
 end
 
-lg = legend(["Raw Force", "Active Constraint", "Bounds", "Mesh Points"], "Orientation", "horizontal", "Box", "off");
+lg = legend(["Bounds","Raw Force", "Active Constraint", "Mesh Points"], "Orientation", "horizontal", "Box", "off");
 lg.Layout.Tile = "north";
 
 % figure settings
@@ -126,14 +110,21 @@ set(gca,"Units","centimeters")                                              % cm
 
 %% Helper Functions
 % Function to plot the constrained area
-function plotConstraint(lower_bound, upper_bound, gait_percent, ylim)
+function plotConstraint(lower_bound, upper_bound, gait_percent, ylim, model_info)
 
     if(~isempty(lower_bound))
-        fill(repelem(gait_percent,1,2), [0 lower_bound lower_bound 0], "red", "FaceAlpha", 0.3, "LineStyle", "none")
+        isFinite = isfinite(lower_bound);
+
+        yvals = [lower_bound(isFinite) repmat(0,size(lower_bound(isFinite)))] * model_info.mass * 9.81;
+        fill([gait_percent(isFinite) fliplr(gait_percent(isFinite))], yvals, "red", "FaceAlpha", 0.3, "LineStyle", "none")
     end
 
     if(~isempty(upper_bound))
-        fill(repelem(gait_percent,1,2), [ylim upper_bound upper_bound ylim], "red", "FaceAlpha", 0.3, "LineStyle", "none")
+        isFinite = isfinite(upper_bound);
+
+        yvals = [upper_bound(isFinite) repmat(ylim,size(upper_bound(isFinite)))] * model_info.mass * 9.81; 
+        fill([gait_percent(isFinite) fliplr(gait_percent(isFinite))], yvals, "red", "FaceAlpha", 0.3, "LineStyle", "none")
     end
 
 end
+

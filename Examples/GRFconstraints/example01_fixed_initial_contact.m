@@ -1,0 +1,60 @@
+% --------------------------------------------------------------------------
+% example01: Fixed Initial Contact
+%   Simulate normal walking with initial contact fixed at t = 0 using the
+%   ground reaction force constraint.
+%
+% Original author: Menthy Denayer
+% Original date: 07/December/2024
+% --------------------------------------------------------------------------
+
+clear
+close all
+clc
+
+[pathGRFconDir,~,~] = fileparts(mfilename('fullpath'));
+[pathExDir,~,~] = fileparts(pathGRFconDir);
+[pathRepo,~,~] = fileparts(pathExDir);
+[pathRepoFolder,~,~] = fileparts(pathRepo);
+
+addpath(fullfile(pathRepo,'DefaultSettings'))
+addpath(pathRepo)
+
+%% Initialize S
+[S] = initializeSettings('gait1018');
+
+%% Settings
+% name of the subject
+S.subject.name = 'gait1018';
+
+% path to folder where you want to store the results of the OCP
+S.misc.result_filename = 'example01_GRFconstraints';
+S.misc.save_folder  = fullfile(pathExDir,'ExampleResults','GRFConstraints');  
+
+% either choose "quasi-random" or give the path to a .mot file you want to use as initial guess
+S.solver.IG_selection = fullfile(S.misc.main_path,'OCP','IK_Guess_Full_GC.mot');
+S.solver.IG_selection_gaitCyclePercent = 100;
+
+% give the path to the osim model of your subject
+osim_path = fullfile(pathRepo,'Subjects',S.subject.name,[S.subject.name '.osim']);
+
+%% Add GRF Constraints
+% Right leg
+S.bounds.GRFConstraints{1}.side = 'r';
+S.bounds.GRFConstraints{1}.gait_percent = [0, 20];
+S.bounds.GRFConstraints{1}.lower_bound = 0.35;
+S.bounds.GRFConstraints{1}.unit = 'BM';
+
+% Left leg
+S.bounds.GRFConstraints{2}.side = 'l';
+S.bounds.GRFConstraints{2}.gait_percent = [80, 100];
+S.bounds.GRFConstraints{2}.upper_bound = 0.35;
+S.bounds.GRFConstraints{2}.unit = 'BM';
+
+%% Run predictive simulations
+[savename] = runPredSim(S, osim_path);
+
+%% Plot constraints
+% Plot to visualize the GRF constraints
+load(fullfile(S.misc.save_folder, savename))
+plotConstraint(R, model_info)
+

@@ -677,6 +677,9 @@ end
 
 % GRF Constraint
 if(isfield(S.bounds, "GRFConstraints"))
+    % get bounds at collocation points
+    [upper_bounds, lower_bounds, ~] = getGRFBounds(S, model_info, tau_root);
+
     % get ground reaction forces from f_coll function
     GRFcoll_right = coll_ineq_constr_grf(1:2:end);                              % right GRF force, every 2 because left/right switch when saved in coll_ineq_constr_grf
     GRFcoll_left = coll_ineq_constr_grf(2:2:end);                               % left GRF force
@@ -690,46 +693,33 @@ if(isfield(S.bounds, "GRFConstraints"))
         GRFcoll_left_shift = [GRFcoll_left(end), GRFcoll_left(1:end-1)];
     end
     
-    % define percent of simulated window
-    tau_c = tau_root(2:end);                                                    % timing of collocation points
-    pct_window = ((0:N-1) + tau_c(:))/N; pct_window = pct_window(:);            % percent of the simulated window (first collocation point to last one, 0.00...% --> 100%)
-    pct_window = [0; pct_window(1:end-1)];                                      % 0 --> 99.99%, first point now matches first mesh point
+    for GRFside = 'rl'
+        % Get bounds
+        UB = upper_bounds.(GRFside);
+        LB = lower_bounds.(GRFside);
 
-    % loop over intervals
-    for c = 1:numel(S.bounds.GRFConstraints)
-        con = S.bounds.GRFConstraints{c};                                       % current constraint
-        conActive = find((pct_window >= con.gait_percent(1)) & (pct_window <= con.gait_percent(2)));
-        
-        % Change scale
-        if(isfield(con, "unit"))
-            if strcmp(con.unit,'BW')
-                scale = model_info.mass*9.81;                                   % percent of body weight
-            elseif(strcmp(con.unit,'BM'))
-                scale = model_info.mass;                                        % percent of body mass
-            end
-        else
-            scale = 1;                                                          % bound in Newton
-        end
-        
+        % Get active region
+        UB_active = find(isfinite(UB));
+        LB_active = find(isfinite(LB));
+
         % Choose side
-        for s = 1:numel(con.side)
-            if(strcmp(con.side(s), 'l'))
-                GRFcoll_con = GRFcoll_left_shift(conActive);                    % only when constraint is active
-            elseif(strcmp(con.side(s),'r'))
-                GRFcoll_con = GRFcoll_right_shift(conActive);
-            else
-                error(['Side: ' con.side(s) ' not defined in GRF constraints'])
-            end
-        
-            % Apply lower bound constraints
-            if isfield(con, "lower_bound")
-                opti.subject_to(GRFcoll_con > con.lower_bound*scale)
-            end
-            
-            % Apply upper bound constraints
-            if isfield(con, "upper_bound")
-                opti.subject_to(GRFcoll_con < con.upper_bound*scale)
-            end
+        if(strcmp(GRFside, 'l'))
+            GRFcoll = GRFcoll_left_shift;
+        elseif(strcmp(GRFside,'r'))
+            GRFcoll = GRFcoll_right_shift;
+        end
+
+        GRFcoll_con_upper = GRFcoll(UB_active);
+        GRFcoll_con_lower = GRFcoll(LB_active);
+
+        % Apply lower bound constraints
+        if(~isempty(GRFmesh_con_lower))
+            opti.subject_to(GRFcoll_con_upper/(model_info.mass * 9.81) < UB)
+        end
+
+        % Apply upper bound constraints
+        if(~isempty(GRFmesh_con_upper))
+            opti.subject_to(GRFcoll_con_lower/(model_info.mass * 9.81) > LB)
         end
     end
 

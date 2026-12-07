@@ -15,7 +15,8 @@ close all
 
 %% Add repository to workspace
 [pathHere,~,~] = fileparts(mfilename('fullpath'));
-[pathRepo,~,~] = fileparts(pathHere);
+[pathTests,~,~] = fileparts(pathHere);
+[pathRepo,~,~] = fileparts(pathTests);
 addpath([pathRepo '/VariousFunctions'])
 
 %% Load Reference Result

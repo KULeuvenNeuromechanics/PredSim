@@ -88,9 +88,11 @@ Quickly navigate to:
 
     - The gait percent covers the simulated window: half a gait cycle when simulating with S.misc.gaitmotion_type = 'HalfGaitCycle', and the full gait cycle when simulating with S.misc.gaitmotion_type = 'FullGaitCycle'.
 
-    - An example constraint, enforcing heel strike of the right foot at t = 0, for half a gait cycle, could be:
-        - S.bounds.GRFConstraints = {struct('side', 'r', 'gait_percent', [0, 0.2], 'lower_bound', 0.35, 'unit', 'BM'), ...
-                        struct('side', 'l', 'gait_percent', [0.8, 1], 'upper_bound', 0.35, 'unit', 'BM')};
+    - If constraints overlap, the most constraining bound is chosen, i.e. the maximum for the lower bounds and minimum for the upper bounds. 
+
+    - An example constraint, enforcing initial contact of the right foot at t = 0, for half a gait cycle, could be:
+        - S.bounds.GRFConstraints = {struct('side', 'r', 'gait_percent', [0, 20], 'lower_bound', 0.35, 'unit', 'BM'), ...
+                        struct('side', 'l', 'gait_percent', [80, 100], 'upper_bound', 0.35, 'unit', 'BM')};
 
 
 #### S.metabolicE - metabolic energy
