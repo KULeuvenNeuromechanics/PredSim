@@ -3,7 +3,7 @@
 %   Simulate normal walking with initial contact fixed at t = 0 using the
 %   ground reaction force constraint.
 %
-% Original author: Menthy Denayer
+% Original author: Lars D'Hondt & Menthy Denayer
 % Original date: 07/December/2024
 % --------------------------------------------------------------------------
 

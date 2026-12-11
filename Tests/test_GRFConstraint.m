@@ -1,11 +1,10 @@
 %--------------------------------------------------------------------------
 % Script to test the ground reaction forces constraint
-% Note: The reference result contains the stored GRFs at the collocation
-% points for easy debugging, but these are not typically stored inside the 
-% PredSim results structure.
+% Note: The script runs on the reference result for example01, but you
+% should be able to run this script with your own results file.
 %
 % Author: Menthy Denayer
-% Date: 18/November/2026
+% Date: 08/December/2026
 %
 %--------------------------------------------------------------------------
 
@@ -19,7 +18,8 @@ close all
 addpath([pathRepo '/VariousFunctions'])
 
 %% Load Reference Result
-load(fullfile(pathRepo,'Tests','ReferenceResults','gait1018','gait1018_GRFconstraints.mat'));
+% You can switch this to your own results file
+load(fullfile(pathRepo,'Examples','GRFconstraints','ReferenceResults','example04.mat'));
 
 %% Define Variables
 S = R.S;                                                                    % settings structure
@@ -36,12 +36,8 @@ GRFmesh_left = R.ground_reaction.GRF_l(1:N,2);
 GRFmesh_right_shift = circshift(GRFmesh_right, R.ground_reaction.idx_GC(end));          
 GRFmesh_left_shift = circshift(GRFmesh_left, R.ground_reaction.idx_GC(end));  
 
-%%
-% S.bounds.GRFConstraints{1}.lower_bound = 0.5;
-S.bounds.GRFConstraints{1}.gait_percent = S.bounds.GRFConstraints{1}.gait_percent*100;
-S.bounds.GRFConstraints{2}.gait_percent = S.bounds.GRFConstraints{2}.gait_percent*100;
-
-S.solver.N_coll = 3;
+% Ylimit for graphs
+maxGRFLR = max(max(GRFmesh_left, GRFmesh_right)) * 1.1;
 
 %% Get GRF Bounds
 tau_root = [0, (4-sqrt(6))/10, (4+sqrt(6))/10, 1];                          % radau collocation points
@@ -85,20 +81,26 @@ for s = 'rl'
     % Create tiled figure
     nexttile
     hold on
-    plotConstraint(LB', UB', pct_window, 1.5 * R.misc.body_weight, model_info)
+    plotConstraint(LB', UB', pct_window, maxGRFLR, model_info)
     plot(pct_window, GRFmesh, "black", "LineWidth", 1.5)
     plot(pct_window(UB_active), GRFmesh_con_upper, "blue", "LineWidth", 1.5)
     plot(pct_window(LB_active), GRFmesh_con_lower, "blue", "LineWidth", 1.5)
-    plot(R.time.mesh_GC(1:N)/R.time.mesh_GC(N+1), R.ground_reaction.(['GRF_' s])(1:N,2), "Marker", "o", "MarkerFaceColor", "m", "LineStyle", "none", "MarkerSize", 3)
+    plot(R.time.mesh_GC(1:N)/R.time.mesh_GC(N+1), circshift(R.ground_reaction.(['GRF_' s])(1:N,2),R.ground_reaction.idx_GC(end)), "Marker", "o", "MarkerFaceColor", "m", "LineStyle", "none", "MarkerSize", 3)
     xlim([0 1])
-    ylim([-0.1 1.5 * R.misc.body_weight])
+    ylim([-0.1 maxGRFLR])
     xlabel("Simulated Window [%]", "FontWeight", "bold")
     ylabel("Force [N]", "FontWeight", "bold")
     title(['Vertical Force ' s])
-    hold off
+    % hold off
 end
 
-lg = legend(["Bounds","Raw Force", "Active Constraint", "Mesh Points"], "Orientation", "horizontal", "Box", "off");
+% Dummy legend handles
+hbounds = fill(NaN, NaN, "red", "FaceAlpha", 0.3, "LineStyle", "none");
+hrawForce = plot(NaN, NaN, "black", "LineWidth", 1.5);
+hactiveCon = plot(NaN, NaN, "blue", "LineWidth", 1.5);
+hmeshPoints = scatter(NaN, NaN, 20, "magenta", "filled" , "Marker", "o");
+
+lg = legend([hbounds hrawForce, hactiveCon, hmeshPoints], ["Bounds","Raw Force", "Active Constraint", "Mesh Points"], "Orientation", "horizontal", "Box", "off");
 lg.Layout.Tile = "north";
 
 % figure settings

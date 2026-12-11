@@ -2,7 +2,7 @@
 % example02: Stance Phase Duration
 %   Simulate normal walking with a stance phase of over 60%
 %
-% Original author: Menthy Denayer
+% Original author: Lars D'Hondt & Menthy Denayer
 % Original date: 07/December/2024
 % --------------------------------------------------------------------------
 

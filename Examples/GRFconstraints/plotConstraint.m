@@ -48,6 +48,9 @@ GRFmesh_left = R.ground_reaction.GRF_l(1:N,2);
 GRFmesh_right_shift = circshift(GRFmesh_right, R.ground_reaction.idx_GC(end));          
 GRFmesh_left_shift = circshift(GRFmesh_left, R.ground_reaction.idx_GC(end));  
 
+% Ylimit for graphs
+maxGRFLR = max(max(GRFmesh_left, GRFmesh_right)) * 1.1;
+
 %% Get GRF Bounds
 tau_root = [0, (4-sqrt(6))/10, (4+sqrt(6))/10, 1];                          % radau collocation points
 [upper_bounds, lower_bounds, ~] = getGRFBounds(S, model_info, tau_root);
@@ -90,21 +93,27 @@ for s = 'rl'
     % Create tiled figure
     nexttile
     hold on
-    plotConstraint(LB', UB', pct_window, 1.5 * R.misc.body_weight, model_info)
+    plotConstraint(LB', UB', pct_window, maxGRFLR, model_info)
     plot(pct_window, GRFmesh, "black", "LineWidth", 1.5)
     plot(pct_window(UB_active), GRFmesh_con_upper, "blue", "LineWidth", 1.5)
     plot(pct_window(LB_active), GRFmesh_con_lower, "blue", "LineWidth", 1.5)
     plot(R.time.mesh_GC(1:N)/R.time.mesh_GC(N+1), circshift(R.ground_reaction.(['GRF_' s])(1:N,2),R.ground_reaction.idx_GC(end)), "Marker", "o", "MarkerFaceColor", "m", "LineStyle", "none", "MarkerSize", 3)
     xlim([0 1])
-    ylim([-0.1 1.5 * R.misc.body_weight])
+    ylim([-0.1 maxGRFLR])
     xlabel("Simulated Window [%]", "FontWeight", "bold")
     ylabel("Force [N]", "FontWeight", "bold")
     title(['Vertical Force ' s])
-    hold off
 end
 
-lg = legend(["Bounds","Raw Force", "Active Constraint", "Mesh Points"], "Orientation", "horizontal", "Box", "off");
+% Dummy legend handles
+hbounds = fill(NaN, NaN, "red", "FaceAlpha", 0.3, "LineStyle", "none");
+hrawForce = plot(NaN, NaN, "black", "LineWidth", 1.5);
+hactiveCon = plot(NaN, NaN, "blue", "LineWidth", 1.5);
+hmeshPoints = scatter(NaN, NaN, 20, "magenta", "filled" , "Marker", "o");
+
+lg = legend([hbounds hrawForce, hactiveCon, hmeshPoints], ["Bounds","Raw Force", "Active Constraint", "Mesh Points"], "Orientation", "horizontal", "Box", "off");
 lg.Layout.Tile = "north";
+
 
 % figure settings
 set(findall(fig,'-property','FontSize'),'FontSize',8)                       % font size

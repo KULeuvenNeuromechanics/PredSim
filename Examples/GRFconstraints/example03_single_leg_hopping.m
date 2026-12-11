@@ -1,8 +1,8 @@
 % --------------------------------------------------------------------------
-% example04: Hopping on Two Legs
-%   Simulate hopping on two legs
+% example03: Hopping on One Leg
+%   Simulate hopping on one leg
 %
-% Original author: Menthy Denayer
+% Original author: Lars D'Hondt & Menthy Denayer
 % Original date: 07/December/2024
 % --------------------------------------------------------------------------
 
