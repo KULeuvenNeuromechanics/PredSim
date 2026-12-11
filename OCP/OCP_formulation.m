@@ -353,6 +353,7 @@ ineq_constr_deact = {}; % Initialize inequality constraint vector
 ineq_constr_act = {}; % Initialize inequality constraint vector
 ineq_constr_distance = cell(length(S.bounds.distanceConstraints),1);
 ineq_constr_syn = {}; % Initialize inequality constraint vector
+ineq_constr_grf = {}; % Initialize inequality constraint vector (added by Menthy)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Time step
@@ -483,6 +484,11 @@ for j=1:d
     % Evaluate external function
     [Tj] = F(F_ext_input);
 
+    % Save left/right ground reaction forces
+    RGRFj = Tj(model_info.ExtFunIO.GRFs.right_total(2),1);                  % right total, vertical GRF force
+    LGRFj = Tj(model_info.ExtFunIO.GRFs.left_total(2),1);                   % left total, vertical GRF force
+    ineq_constr_grf{end+1} = [RGRFj; LGRFj];
+
     % Evaluate ligament moment
     M_lig_j = f_casadi.ligamentMoment(Qskj_nsc(:,j+1));
 
@@ -605,6 +611,9 @@ for i_dc=1:length(ineq_constr_distance)
 end
 ineq_constr_syn = vertcat(ineq_constr_syn{:});
 
+% GRF constraint (added by Menthy)
+ineq_constr_grf = vertcat(ineq_constr_grf{:});
+
 % Casadi function to get constraints and objective
 coll_input_vars_def = {tfk,ak,aj,FTtildek,FTtildej,Qsk,Qsj,Qdotsk,Qdotsj,vAk,dFTtildej,Aj,M_ort_coordk,M_ort_bodyk};
 if nq.torqAct > 0
@@ -616,7 +625,7 @@ end
 
 f_coll = Function('f_coll',coll_input_vars_def,...
         {eq_constr, ineq_constr_deact, ineq_constr_act,...
-        ineq_constr_distance{:}, ineq_constr_syn,J});
+        ineq_constr_distance{:}, ineq_constr_syn, ineq_constr_grf, J});       % Added inequality constraint GRF (added by Menthy)
 
 % Repeat function for each mesh interval and assign evaluation to multiple threads
 f_coll_map = f_coll.map(N,S.solver.parallel_mode,S.solver.N_threads);
@@ -635,7 +644,7 @@ end
 coll_ineq_constr_distance = cell(1,length(ineq_constr_distance));
 
 [coll_eq_constr, coll_ineq_constr_deact, coll_ineq_constr_act,...
-    coll_ineq_constr_distance{:}, coll_ineq_constr_syn,Jall] =...
+    coll_ineq_constr_distance{:}, coll_ineq_constr_syn,coll_ineq_constr_grf,Jall] =... % Added inequality constraint GRF (added by Menthy)
     f_coll_map(coll_input_vars_eval{:});
 
 % equality constraints
@@ -664,6 +673,56 @@ for i_dc=1:length(ineq_constr_distance)
 end
 if (S.subject.synergies)
     opti.subject_to(S.bounds.SynConstr.lower < coll_ineq_constr_syn(:) < S.bounds.SynConstr.upper); 
+end
+
+% GRF Constraint
+if(isfield(S.bounds, "GRFConstraints"))
+    % get bounds at collocation points
+    [upper_bounds, lower_bounds, ~] = getGRFBounds(S, model_info, tau_root);
+
+    % get ground reaction forces from f_coll function
+    GRFcoll_right = coll_ineq_constr_grf(1:2:end);                              % right GRF force, every 2 because left/right switch when saved in coll_ineq_constr_grf
+    GRFcoll_left = coll_ineq_constr_grf(2:2:end);                               % left GRF force
+
+    % shift to make sure final collocation point alings with first mesh point
+    if(strcmp(S.misc.gaitmotion_type,'HalfGaitCycle'))
+        GRFcoll_right_shift = [GRFcoll_left(end), GRFcoll_right(1:end-1)];
+        GRFcoll_left_shift = [GRFcoll_right(end), GRFcoll_left(1:end-1)];
+    else
+        GRFcoll_right_shift = [GRFcoll_right(end), GRFcoll_right(1:end-1)];
+        GRFcoll_left_shift = [GRFcoll_left(end), GRFcoll_left(1:end-1)];
+    end
+    
+    for GRFside = 'rl'
+        % Get bounds
+        UB = upper_bounds.(GRFside)';
+        LB = lower_bounds.(GRFside)';
+
+        % Get active region
+        UB_active = find(isfinite(UB));
+        LB_active = find(isfinite(LB));
+
+        % Choose side
+        if(strcmp(GRFside, 'l'))
+            GRFcoll = GRFcoll_left_shift;
+        elseif(strcmp(GRFside,'r'))
+            GRFcoll = GRFcoll_right_shift;
+        end
+
+
+        % Apply upper bound constraints
+        if(~isempty(UB_active))
+            GRFcoll_con_upper = GRFcoll(UB_active);
+            opti.subject_to(GRFcoll_con_upper/(model_info.mass * 9.81) < UB(UB_active))
+        end
+
+        % Apply lower bound constraints
+        if(~isempty(LB_active))
+            GRFcoll_con_lower = GRFcoll(LB_active);
+            opti.subject_to(GRFcoll_con_lower/(model_info.mass * 9.81) > LB(LB_active))
+        end
+    end
+
 end
 
 % Loop over mesh points
@@ -808,6 +867,10 @@ if ~S.post_process.load_prev_opti_vars
     % Opti does not use bounds on variables but constraints. This function
     % adjusts for that.
     [w_opt,stats] = solve_NLPSOL(opti,options);
+
+    % --- temporary debug: raw GRF constraint values at the collocation points ---
+    f_debug = casadi.Function('f_debug', {opti.x}, {coll_ineq_constr_grf});
+    grf_debug = full(f_debug(w_opt));
     
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     disp(' ')
@@ -1373,6 +1436,7 @@ R.ground_reaction.threshold = HS_threshold;
 R.ground_reaction.initial_contact_side = HS1;
 R.ground_reaction.idx_GC = idx_GC;
 R.spatiotemp.dist_trav = dist_trav_opt;
+R.ground_reaction.rawGRF = grf_debug;                                       % temporary to debug GRF constraints
 
 % save results
 Outname = fullfile(S.misc.save_folder,[S.misc.result_filename '.mat']);
