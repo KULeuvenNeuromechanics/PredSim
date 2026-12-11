@@ -58,3 +58,32 @@ S.bounds.GRFConstraints{2}.unit = 'BM';
 load(fullfile(S.misc.save_folder, savename))
 plotConstraint(R, model_info)
 
+%% Plot results
+% see .\PlotFigures\run_this_file_to_plot_figures.m for more
+
+if (~S.solver.run_as_batch_job)
+
+    % set path to reference result
+    result_paths{1} = fullfile(pathRepo,'Examples','GRFconstraints',...
+        'ReferenceResults','example01.mat');
+    
+    % set path to saved result
+    result_paths{2} = fullfile(S.misc.save_folder,[savename '.mat']);
+    
+    % Cell array with legend name for each result
+    legend_names = {'Reference result', 'Your first simulation'};
+    
+    % add path to subfolder with plotting functions
+    addpath(fullfile(pathRepo,'PlotFigures'))
+    
+    figure_settings(1).name = 'all_angles';
+    figure_settings(1).dofs = {'all_coords'};
+    figure_settings(1).variables = {'Qs'};
+    figure_settings(1).savepath = [];
+    figure_settings(1).filetype = {};
+    
+    % call plotting function
+    plot_figures(result_paths, legend_names, figure_settings);
+
+end
+
