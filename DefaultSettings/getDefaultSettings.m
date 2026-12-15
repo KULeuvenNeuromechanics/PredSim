@@ -301,6 +301,13 @@ if ~isfield(S.misc,'express_orthosis_at_collocation_points')
     S.misc.express_orthosis_at_collocation_points = true;
 end
 
+% orthosis interpolation method, default is 'cubic'
+% NOTE: 'cubic' follows the 'pchip' algorithm in MATLAB versions older than
+% R2020b!
+if ~isfield(S.misc,'orthosis_interpolation_method')
+    S.misc.orthosis_interpolation_method = 'cubic';
+end
+
 %% post_process
 if ~isfield(S,'post_process')
     S.post_process = [];

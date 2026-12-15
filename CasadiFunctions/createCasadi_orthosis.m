@@ -84,7 +84,7 @@ fromExtFun_SX = SX.sym('fromExtFun',F.size1_out(0),N); % GRFs, point kinematics
 
 % all outputs
 Mcoordk_mesh_SX = SX(n_coord,N);                                               
-toExtFun_mesh_SX = SX(F.size1_in(0),N);                                         % bodyforces, bodymoments                                                                    % time-varying contributions need to be interpolated over the collocation points
+toExtFun_mesh_SX = SX(F.size1_in(0),N);                                     % bodyforces, bodymoments                                                                    % time-varying contributions need to be interpolated over the collocation points
 
 Mcoordk_coll_SX = SX(n_coord,N*d);                                               
 toExtFun_coll_SX = SX(F.size1_in(0),N*d);                                   % bodyforces, bodymoments

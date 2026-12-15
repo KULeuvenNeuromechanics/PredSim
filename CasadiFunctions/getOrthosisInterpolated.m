@@ -147,9 +147,9 @@ method = 'radau'; % collocation method
 
 %% Interpolate At Collocation Points
 tau_c = tau_root(2:end);
-pct_window = ((1:N) + tau_c(:)); pct_window = pct_window(:);                % simulated window percent (1 --> N + 1 with collocation points)
-Wcoll = interp1(1:N+1, eye(N+1), pct_window, 'cubic');                      % weight matrix to do interpolation (interp1 not supported on CasADi variables)
-assert(~any(isnan(Wcoll(:))))                                               % assert whether the interpolation produced NaN values
+pct_window = ((1:N) + tau_c(:)); pct_window = pct_window(:);                        % simulated window percent (1 --> N + 1 with collocation points)
+Wcoll = interp1(1:N+1, eye(N+1), pct_window, S.misc.orthosis_interpolation_method); % weight matrix to do interpolation (interp1 not supported on CasADi variables)
+assert(~any(isnan(Wcoll(:))))                                                       % assert whether the interpolation produced NaN values
 
 M_ort_coord_opti_interp = M_ort_coord_opti_ext * Wcoll';
 M_ort_body_opti_interp = M_ort_body_opti_ext * Wcoll';
