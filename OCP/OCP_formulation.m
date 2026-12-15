@@ -236,7 +236,7 @@ Qdots_MX_nsc = Qdots_MX.*(scaling.Qdots'*ones(1,size(Qdots_MX,2)));
 Qddots_MX_nsc = Qddots_MX.*(scaling.Qdotdots'*ones(1,size(Qddots_MX,2)));
 
 % evaluate orthosis function
-[M_ort_coord_coll_MX, M_ort_body_coll_MX, ~, ~] = f_casadi.f_orthosis_mesh_all(Qs_MX_nsc, Qdots_MX_nsc,...
+[M_ort_coord_coll_MX, M_ort_body_coll_MX, M_ort_coord_mesh_MX, M_ort_body_mesh_MX] = f_casadi.f_orthosis_mesh_all(Qs_MX_nsc, Qdots_MX_nsc,...
     Qddots_MX_nsc, a_MX);
 
 % create function
