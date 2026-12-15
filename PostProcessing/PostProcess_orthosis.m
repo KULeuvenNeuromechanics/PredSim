@@ -56,10 +56,9 @@ qdots = qdots(1:N,:);
 qddots = qddots(1:N,:);
 acts = acts(1:N,:);
 
-[Mcoord1, toExtFun1] = f_casadi.f_orthosis_mesh_k(qs', qdots', qddots', acts');
-
-[Mcoord2, toExtFun2] = f_casadi.f_orthosis_mesh_all(qs',qdots',qddots',acts');
-
+% Forces & moments at the mesh points
+[~, ~, Mcoord1, toExtFun1] = f_casadi.f_orthosis_mesh_k(qs', qdots', qddots', acts');
+[~, ~, Mcoord2, toExtFun2] = f_casadi.f_orthosis_mesh_all(qs',qdots',qddots',acts');
 
 if R.S.OpenSimADOptions.useSerialisedFunction
     F = Function.load(replace(fullfile(R.S.misc.subject_path,R.S.misc.external_function),'\','/'));

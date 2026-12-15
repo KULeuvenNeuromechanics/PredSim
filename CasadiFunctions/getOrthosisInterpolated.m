@@ -1,4 +1,53 @@
 function [M_ort_coord_opti_interp,M_ort_body_opti_interp] = getOrthosisInterpolated(M_ort_coord_opti,M_ort_body_opti,S,model_info)
+% --------------------------------------------------------------------------
+% getOrthosisInterpolated
+%   This function returns the body & coordinate moments/forces at the
+%   collocation points by interpolating the data at the mesh points using a
+%   3rd order (cubic) interpolation.
+% 
+% INPUT:
+%   - M_ort_coord_opti -
+%   * orthosis coordinate forces/moments at the mesh points
+% 
+%   - M_ort_body_opti -
+%   * orthosis body forces/moments at the mesh points
+%
+%   - S -
+%   * setting structure S
+% 
+%   - model_info -
+%   * structure with all the model information based on the OpenSim model
+%
+% OUTPUT:
+%   - M_ort_coord_opti_interp -
+%   * orthosis coordinate forces/moments at the collocation points
+% 
+%   - M_ort_body_opti_interp -
+%   * orthosis body forces/moments at the collocation points
+%
+% Original author: Menthy Denayer
+% Original date: 14/December/2026
+%
+% --------------------------------------------------------------------------
+% This file is part of PredSim.
+% 
+% PredSim: A Framework for Rapid Predictive Simulations of Locomotion
+% Copyright (c) 2026 KU Leuven
+% 
+% PredSim is free software: you can redistribute it and/or modify it under 
+% the terms of the GNU Affero General Public License as published by the 
+% Free Software Foundation, either version 3 of the License, or (at your 
+% option) any later version.
+% 
+% PredSim is distributed in the hope that it will be useful, but WITHOUT 
+% ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or 
+% FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Affero General Public 
+% License for more details.
+% 
+% You should have received a copy of the GNU Affero General Public License 
+% along with PredSim. If not, see <https://www.gnu.org/licenses/>.
+% --------------------------------------------------------------------------
+
 %% Add OCP Path
 [pathHere,~,~] = fileparts(mfilename('fullpath'));
 [pathRepo,~,~] = fileparts(pathHere);
@@ -6,6 +55,7 @@ addpath(fullfile(pathRepo,'OCP'))
 
 %% Define Variables
 N = S.solver.N_meshes;
+d = S.solver.N_coll;                                                        % degree of interpolating polynomial
 
 %% permutation & sign vectors, remain unchanged for a full gait cycle
 orthosis_coord_permutation_index = 1:model_info.ExtFunIO.jointi.nq.all;
@@ -13,7 +63,7 @@ orthosis_coord_first_mesh_sign = ones(model_info.ExtFunIO.jointi.nq.all,1);
 orthosis_body_permutation_index = 1:model_info.ExtFunIO.input.nInputs;
 orthosis_body_first_mesh_sign = ones(model_info.ExtFunIO.input.nInputs,1);
 
-%% for half a gait cycle, symmetry & signs need to be enforced/checked
+%% For half a gait cycle, symmetry & signs need to be enforced/checked
 if(strcmp(S.misc.gaitmotion_type,'HalfGaitCycle'))                              
     % coordinate forces & moments
     orthosis_coord_permutation_index(model_info.ExtFunIO.symQs.QdotsInvA) = model_info.ExtFunIO.symQs.QdotsInvB;
@@ -31,7 +81,7 @@ if(strcmp(S.misc.gaitmotion_type,'HalfGaitCycle'))
         end
         
         % Create Orthosis Index Transformation for Body Moments & Forces
-        ExtFunIdxsA_Moments = reshape(ExtFunIdxs_Moments.',1,[]);               % original indices
+        ExtFunIdxsA_Moments = reshape(ExtFunIdxs_Moments.',1,[]);           % original indices
         
         % Swap sign of moments (Mx, My, Mz) because of parallel axes
         MomentInv = ones(model_info.ExtFunIO.input.nInputs,1); MomentInv(ExtFunIdxsA_Moments,:) = model_info.ExtFunIO.symBody.momentSign;
@@ -39,7 +89,7 @@ if(strcmp(S.misc.gaitmotion_type,'HalfGaitCycle'))
         % Inverted orthosis indices to account for left/right swap
         ExtFunIdxsInv_Moments = ExtFunIdxs_Moments;
         ExtFunIdxsInv_Moments(model_info.ExtFunIO.symBody.momentInvA,:) = ExtFunIdxs_Moments(model_info.ExtFunIO.symBody.momentInvB,:);
-        ExtFunIdxsB_Moments = reshape(ExtFunIdxsInv_Moments.',1,[]);            % swapped indices
+        ExtFunIdxsB_Moments = reshape(ExtFunIdxsInv_Moments.',1,[]);        % swapped indices
         
         % Adjust permutation vector
         orthosis_body_permutation_index(ExtFunIdxsA_Moments) = ExtFunIdxsB_Moments;
@@ -92,7 +142,6 @@ M_ort_body_opti_ext = [M_ort_body_opti M_ort_body_opti_first_mesh];
 % polynomials to approximate the state derivatives at the collocation
 % points in each mesh interval. We use d=3 collocation points per mesh
 % interval and Radau collocation points.
-d = 3; % degree of interpolating polynomial
 method = 'radau'; % collocation method
 [tau_root,~,~,~] = CollocationScheme(d,method);
 
