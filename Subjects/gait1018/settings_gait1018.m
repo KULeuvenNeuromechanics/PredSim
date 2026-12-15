@@ -12,6 +12,3 @@ S.subject.base_joints_arms = [];
 
 % Achilles tendon stiffness
 S.subject.tendon_stiff_scale = {{'soleus','gastroc'},0.5};
-
-
-

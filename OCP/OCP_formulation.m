@@ -236,15 +236,15 @@ Qdots_MX_nsc = Qdots_MX.*(scaling.Qdots'*ones(1,size(Qdots_MX,2)));
 Qddots_MX_nsc = Qddots_MX.*(scaling.Qdotdots'*ones(1,size(Qddots_MX,2)));
 
 % evaluate orthosis function
-[M_ort_coord_MX, M_ort_body_MX] = f_casadi.f_orthosis_mesh_all(Qs_MX_nsc, Qdots_MX_nsc,...
+[M_ort_coord_coll_MX, M_ort_body_coll_MX, M_ort_coord_mesh_MX, M_ort_body_mesh_MX] = f_casadi.f_orthosis_mesh_all(Qs_MX_nsc, Qdots_MX_nsc,...
     Qddots_MX_nsc, a_MX);
 
 % create function
 f_orthosis_mesh_all = Function('f_orthosis_mesh_all',{Qs_MX, Qdots_MX,...
-    Qddots_MX, a_MX},{M_ort_coord_MX, M_ort_body_MX});
+    Qddots_MX, a_MX},{M_ort_coord_coll_MX, M_ort_body_coll_MX,M_ort_coord_mesh_MX, M_ort_body_mesh_MX});
 
 % evaluate helper function
-[M_ort_coord_opti, M_ort_body_opti] = f_orthosis_mesh_all(Qs(:,1:N), Qdots(:,1:N),...
+[M_ort_coord_opti, M_ort_body_opti, ~, ~] = f_orthosis_mesh_all(Qs(:,1:N), Qdots(:,1:N),...
     A_col(:,1:3:3*N), a(:,1:N)); 
     % note: A is at 1st collocation point of mesh interval instead of at 1st mesh point
 
@@ -336,8 +336,8 @@ dFTtildej   = MX.sym('dFTtildej',NMuscle,d);
 Aj          = MX.sym('Aj',nq.all,d);
 
 % Define CasADi variables for orthosis moments (or forces)
-M_ort_coordk = MX.sym('M_ort_coord',nq.all,1); % moments on coordinates
-M_ort_bodyk = MX.sym('M_ort_body',model_info.ExtFunIO.input.nInputs,1); % moments on bodies
+M_ort_coordk = MX.sym('M_ort_coord',nq.all,d);                                  % moments on coordinates, added collocation points (Menthy) 
+M_ort_bodyk = MX.sym('M_ort_body',model_info.ExtFunIO.input.nInputs,d);         % moments on bodies, added collocation points (Menthy)
 
 % If muscle synergies, define CasADi variables for additional variables
 if (S.subject.synergies)
@@ -435,12 +435,12 @@ for j=1:d
 
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     % Orthosis moments on collocation point
-    [M_ort_coordj, M_ort_bodyj] = f_casadi.f_orthosis_mesh_k(Qskj_nsc(:,j+1),...
+    [~, ~, M_ort_coordj, M_ort_bodyj] = f_casadi.f_orthosis_mesh_k(Qskj_nsc(:,j+1),...
         Qdotskj_nsc(:,j+1), Aj_nsc(:,j), akj(:,j+1));
 
     % add orthosis moments from input variables
-    M_ort_coord_totj = M_ort_coordk + M_ort_coordj;
-    M_ort_body_totj = M_ort_bodyk + M_ort_bodyj;
+    M_ort_coord_totj = M_ort_coordk(:,j) + M_ort_coordj;                        % new code (M_ort_coordk contains interpolated torque at collocation points)
+    M_ort_body_totj = M_ort_bodyk(:,j) + M_ort_bodyj;                           % new code (M_ort_bodyk contains interpolated torque at collocation points)
 
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 

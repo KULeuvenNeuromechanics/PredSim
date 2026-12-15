@@ -56,10 +56,9 @@ qdots = qdots(1:N,:);
 qddots = qddots(1:N,:);
 acts = acts(1:N,:);
 
-[Mcoord1, toExtFun1] = f_casadi.f_orthosis_mesh_k(qs', qdots', qddots', acts');
-
-[Mcoord2, toExtFun2] = f_casadi.f_orthosis_mesh_all(qs',qdots',qddots',acts');
-
+% Forces & moments at the mesh points
+[~, ~, Mcoord1, toExtFun1] = f_casadi.f_orthosis_mesh_k(qs', qdots', qddots', acts');
+[Mcoord2_coll, toExtFun2_coll, Mcoord2, toExtFun2] = f_casadi.f_orthosis_mesh_all(qs',qdots',qddots',acts');
 
 if R.S.OpenSimADOptions.useSerialisedFunction
     F = Function.load(replace(fullfile(R.S.misc.subject_path,R.S.misc.external_function),'\','/'));
@@ -94,6 +93,8 @@ Mcoord = R.kinetics.T_ID - T_bio;
 
 R.orthosis.combined.T_coord = Mcoord;
 R.orthosis.combined.T_bio = T_bio;
+R.orthosis.debug.T_coord_coll = full(Mcoord2_coll);
+R.orthosis.debug.T_body_coll = full(toExtFun2_coll);
 
 %%
 

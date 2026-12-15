@@ -156,7 +156,10 @@ Quickly navigate to:
     - File name for results. Used for the name of .mat file that saves the results, diary of the OCP, and name of the .mot file of the output motion. When rerunning post-processing of an existing result, giving this file name is required. Default value is empty.
 - **S.misc.savename**: 
     - Type of savename to use if S.misc.result_filename is empty. Default is *structured* [char]. This sets S.misc.result_filename = <S.subject.name>_v\<n>. Where <S.subject.name> is defined in S.subject.name. n = 1 if <S.subject.name>_v1.mat does not exist. n is increased until n is found such that <S.subject.name>_v\<n>.mat does not exist. To change this structuring process, change its implementation in [run_pred_sim.m file](../run_pred_sim.m). An alternative option is *datetime* [char], this uses <S.subject.name>\_\<yyyymmddTHHMMSS>. Where \<yyyymmddTHHMMSS> is the system date and time when creating the savename. When running simulations in batch, sometimes non-unique *datetime* savenames are created with overwritten files as a result. To prevent this from happening, you can use *datetime_job* [char] with simulations in batch.
-
+- **S.misc.express_orthosis_at_collocation_points**
+    - Boolean to interpolate the orthosis assistance over the collocation points or keep it constant over the mesh intervals. Default is *true* [bool].
+- **S.misc.orthosis_interpolation_method**
+    - Method of orthosis assistance interpolation. Default is *cubic* [char]. Accepted values are the allowed methods of [MATLAB's interp1 function](https://nl.mathworks.com/help/matlab/ref/double.interp1.html#mw_f7a8cabf-4c61-4fd7-989b-13e037f87e5b). Warning: The 'cubic' method uses the 'pchip' algorithm in MATLAB versions before R2020b, which can result in slightly different optima.
 
 #### S.post_process
 

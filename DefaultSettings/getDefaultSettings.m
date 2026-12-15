@@ -296,6 +296,18 @@ if ~isfield(S.misc,'result_filename')
     S.misc.result_filename = [];
 end
 
+% orthosis expressed at collocation points, default is true
+if ~isfield(S.misc,'express_orthosis_at_collocation_points')
+    S.misc.express_orthosis_at_collocation_points = true;
+end
+
+% orthosis interpolation method, default is 'cubic'
+% NOTE: 'cubic' follows the 'pchip' algorithm in MATLAB versions older than
+% R2020b!
+if ~isfield(S.misc,'orthosis_interpolation_method')
+    S.misc.orthosis_interpolation_method = 'cubic';
+end
+
 %% post_process
 if ~isfield(S,'post_process')
     S.post_process = [];
@@ -375,6 +387,13 @@ if ~isfield(S.solver,'N_meshes')
     if strcmp(S.misc.gaitmotion_type,'FullGaitCycle')
         S.solver.N_meshes = S.solver.N_meshes*2;
     end
+end
+
+% number of collocation points
+% WARNING: currently used as a variable for easy access throughout the
+% code, but not actually imposed/changed in the collocation scheme
+if ~isfield(S.solver,'N_coll')
+    S.solver.N_coll = 3;
 end
 
 % initial guess inputs

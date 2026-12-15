@@ -30,6 +30,9 @@ function [f_orthosis_mesh_k, f_orthosis_mesh_all, separate_orthoses] = createCas
 % Original author: Lars D'Hondt
 % Original date: 5/January/2024
 %
+% Last edit by: Menthy Denayer
+% Last edit date: 03/December/2026 : Added orthosis assistance interpolation at collocation points
+%
 % --------------------------------------------------------------------------
 % This file is part of PredSim.
 % 
@@ -53,6 +56,7 @@ function [f_orthosis_mesh_k, f_orthosis_mesh_all, separate_orthoses] = createCas
 import casadi.*
 
 n_coord = model_info.ExtFunIO.jointi.nq.all;
+d = S.solver.N_coll;                                                            % degree of interpolating polynomial
 
 separate_orthoses = {};
 
@@ -79,9 +83,11 @@ act_SX = SX.sym('a',model_info.muscle_info.NMuscle,N);
 fromExtFun_SX = SX.sym('fromExtFun',F.size1_out(0),N); % GRFs, point kinematics
 
 % all outputs
-Mcoordk_SX = SX(n_coord,N);
-toExtFun_SX = SX(F.size1_in(0),N); % bodyforces, bodymoments
+Mcoordk_mesh_SX = SX(n_coord,N);                                               
+toExtFun_mesh_SX = SX(F.size1_in(0),N);                                     % bodyforces, bodymoments                                                                    % time-varying contributions need to be interpolated over the collocation points
 
+Mcoordk_coll_SX = SX(n_coord,N*d);                                               
+toExtFun_coll_SX = SX(F.size1_in(0),N*d);                                   % bodyforces, bodymoments
 
 %% loop over all selected orthoses
 if ~isempty(S.orthosis)
@@ -102,10 +108,27 @@ if ~isempty(S.orthosis)
 
             % evaluate function
             [Mcoordk_i, toExtFun_i] = f_orthosis_i(q_SX,qdot_SX,qddot_SX,act_SX,fromExtFun_SX);
+            
+            % option to express the orthosis torque and/or forces at the collocation points 
+            % instead of the mesh points (added by Menthy)
+            if N > 1
+                if isfield(S.misc,"express_orthosis_at_collocation_points") && S.misc.express_orthosis_at_collocation_points
+                    [Mcoordk_i_interp, toExtFun_i_interp] = getOrthosisInterpolated(Mcoordk_i, toExtFun_i, S, model_info);
+                else
+                    Mcoordk_i_interp = repelem(Mcoordk_i, 1, d);
+                    toExtFun_i_interp = repelem(toExtFun_i, 1, d);
+                end
+            else
+                Mcoordk_i_interp = Mcoordk_i;
+                toExtFun_i_interp = toExtFun_i;
+            end
 
             % accumulate outputs
-            Mcoordk_SX = Mcoordk_SX + Mcoordk_i;
-            toExtFun_SX = toExtFun_SX + toExtFun_i;
+            Mcoordk_coll_SX = Mcoordk_coll_SX + Mcoordk_i_interp;
+            toExtFun_coll_SX = toExtFun_coll_SX + toExtFun_i_interp;
+
+            Mcoordk_mesh_SX = Mcoordk_mesh_SX + Mcoordk_i;
+            toExtFun_mesh_SX = toExtFun_mesh_SX + toExtFun_i;
 
         end
     end
@@ -115,9 +138,9 @@ end
 %% create casadi Function for combination of orthoses
 fun = Function(['f_Orthosis_mesh_',num2str(N),'_wo_ext'],...
     {q_SX, qdot_SX, qddot_SX, act_SX, fromExtFun_SX},...
-    {Mcoordk_SX, toExtFun_SX},...
+    {Mcoordk_coll_SX, toExtFun_coll_SX, Mcoordk_mesh_SX, toExtFun_mesh_SX},...
     {'qs','qdots','qddots','act','fromExtFun'},...
-    {'M_coord','toExtFun'});
+    {'M_coord_coll','toExtFun_coll','M_coord_mesh','toExtFun_mesh'});
 
 %% Create casadi Function for combination of orthoses, and include external function
 % inputs
@@ -143,15 +166,15 @@ else
 end
 
 % Evaluate orthosis function
-[Mcoord_MX, toExtFun_MX] = fun(qs_MX,qdots_MX,qddots_MX,act_MX,fromExtFun_MX);
+[Mcoord_coll_MX, toExtFun_coll_MX, Mcoord_mesh_MX, toExtFun_mesh_MX] = fun(qs_MX,qdots_MX,qddots_MX,act_MX,fromExtFun_MX);
 
 % Create function to be used in OCP formulation
 if N==1
     f_orthosis_mesh_k = Function('f_orthosis_mesh_k',{qs_MX,qdots_MX,qddots_MX,act_MX},...
-        {Mcoord_MX, toExtFun_MX},{'qs','qdots','qddots','act'},{'M_coord','M_body'});
+        {Mcoord_coll_MX, toExtFun_coll_MX, Mcoord_mesh_MX, toExtFun_mesh_MX},{'qs','qdots','qddots','act'},{'M_coord_coll','M_body_coll','M_coord_mesh','M_body_mesh'});
 else
     f_orthosis_mesh_all = Function('f_orthosis_mesh_all',{qs_MX,qdots_MX,qddots_MX,act_MX},...
-        {Mcoord_MX, toExtFun_MX},{'qs','qdots','qddots','act'},{'M_coord','M_body'});
+        {Mcoord_coll_MX, toExtFun_coll_MX, Mcoord_mesh_MX, toExtFun_mesh_MX},{'qs','qdots','qddots','act'},{'M_coord_coll','M_body_coll','M_coord_mesh','M_body_mesh'});
 end
 
 end % for N = [1, Nmeshes]

@@ -93,7 +93,9 @@ model_info.ExtFunIO.symQs.QsFullGC = setdiff(1:Ncoords,model_info.ExtFunIO.joint
 %% Pelvis height used for initial guess
 model_info = get_IG_pelvis_y(S,osim_path,model_info);
 
-
+%% Orthosis Symmetry (added by Menthy)
+% for half gait cycle sumulations
+model_info.ExtFunIO.symBody = getBodySymmetry(S, osim_path, model_info);
 
 
 
